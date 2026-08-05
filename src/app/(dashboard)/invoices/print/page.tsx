@@ -310,7 +310,7 @@ export default async function PrintInvoicesPage({
                               display: "block",
                             }}
                           />
-                          {settings.bank_name && (
+                          {settings?.bank_name && (
                             <div
                               style={{
                                 fontSize: "9px",
