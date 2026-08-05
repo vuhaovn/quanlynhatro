@@ -295,6 +295,7 @@ src/
   - **KHÔNG dùng `border-b` trên slip** — sẽ tạo trang trắng thừa ở cuối
   - `@page { margin: 0 }` khai báo lại trong `<style>` tag của print page (belt-and-suspenders)
   - QR print size: 58mm × 58mm (override qua `.qr-img` trong `@media print`)
+  - **Mobile responsive**: header + body dùng `flex-col` trên mobile, `sm:flex-row` trên tablet+, `print:flex-row` khi in — QR column có `border-t` trên mobile, `border-l` trên sm+/print
 - **Font size base**: `html { font-size: 18px }` trong globals.css — tất cả rem scale theo đây
 
 ### Supabase Storage (QR Code)
