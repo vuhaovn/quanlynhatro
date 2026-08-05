@@ -6,6 +6,7 @@ export interface Room {
   name: string
   floor: number | null
   price: number
+  internet_fee: number
   description: string | null
   status: RoomStatus
   created_at: string
@@ -84,6 +85,7 @@ export interface Settings {
   bank_name: string | null
   bank_account: string | null
   bank_owner: string | null
+  bank_bin: string | null
   qr_image_url: string | null
   updated_at: string
 }

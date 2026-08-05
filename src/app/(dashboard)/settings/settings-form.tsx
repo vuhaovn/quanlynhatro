@@ -35,6 +35,7 @@ export function SettingsForm({ settings }: { settings: Settings | null }) {
     bank_name: settings?.bank_name ?? '',
     bank_account: settings?.bank_account ?? '',
     bank_owner: settings?.bank_owner ?? '',
+    bank_bin: settings?.bank_bin ?? '',
   })
 
   async function handleSave(e: React.FormEvent) {
@@ -61,6 +62,7 @@ export function SettingsForm({ settings }: { settings: Settings | null }) {
       bank_name: form.bank_name || null,
       bank_account: form.bank_account || null,
       bank_owner: form.bank_owner || null,
+      bank_bin: form.bank_bin || null,
     }
 
     const { data: { user } } = await supabase.auth.getUser()
@@ -200,6 +202,19 @@ export function SettingsForm({ settings }: { settings: Settings | null }) {
             value={form.bank_owner}
             onChange={(e) => setForm({ ...form, bank_owner: e.target.value })}
           />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="bank_bin">Mã VietQR</Label>
+          <Input
+            id="bank_bin"
+            placeholder="VD: VCB, TCB, MB, ACB, BIDV..."
+            value={form.bank_bin}
+            onChange={(e) => setForm({ ...form, bank_bin: e.target.value.toUpperCase() })}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Nhập để QR trên hóa đơn tự điền sẵn số tiền &amp; số phòng.
+            Tìm mã tại <a href="https://www.vietqr.io/danh-sach-ngan-hang" target="_blank" rel="noreferrer" className="underline">vietqr.io</a>
+          </p>
         </div>
       </div>
 

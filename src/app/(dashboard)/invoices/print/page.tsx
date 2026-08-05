@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Tenant, Settings } from "@/types/database";
 import { PrintTrigger } from "./print-trigger";
 import Link from "next/link";
-import { InvoiceWithRoom, sortInvoices } from "../_utils";
+import { InvoiceWithRoom, sortInvoices, buildVietQrUrl } from "../_utils";
 
 type FullInvoice = InvoiceWithRoom & {
   tenant: Pick<Tenant, "full_name" | "phone"> | null;
@@ -98,6 +98,10 @@ export default async function PrintInvoicesPage({
                   ? `Khu ${invoice.room.floor} · ${invoice.room.name}`
                   : invoice.room.name
                 : "Phòng không xác định";
+
+              const qrSrc = settings
+                ? (buildVietQrUrl(settings, invoice.total_amount, invoice.room ?? { name: '', floor: null }, invoice.month, invoice.year) ?? settings.qr_image_url)
+                : null
 
               return (
                 <div key={invoice.id} className="relative">
@@ -262,7 +266,7 @@ export default async function PrintInvoicesPage({
                         </table>
 
                         {/* Bank info (text only, shown when no QR) */}
-                        {!settings?.qr_image_url && settings?.bank_name && (
+                        {!qrSrc && settings?.bank_name && (
                           <div
                             style={{
                               marginTop: "8px",
@@ -279,7 +283,7 @@ export default async function PrintInvoicesPage({
                       </div>
 
                       {/* QR column — full height, border on left */}
-                      {settings?.qr_image_url && (
+                      {qrSrc && (
                         <div
                           className="qr-col"
                           style={{
@@ -296,7 +300,7 @@ export default async function PrintInvoicesPage({
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={settings.qr_image_url}
+                            src={qrSrc}
                             alt="QR"
                             className="qr-img"
                             style={{

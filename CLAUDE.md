@@ -35,7 +35,7 @@
 
 ### 3.1 Quản lý Phòng
 - Thêm / sửa / xóa phòng
-- Thông tin: tên phòng, **khu** (số nhà / dãy), giá thuê/tháng, mô tả
+- Thông tin: tên phòng, **khu** (số nhà / dãy), giá thuê/tháng, **tiền cáp mạng/tháng** (per phòng), mô tả
 - Trạng thái: **Trống** | **Đang thuê**
 - Format tiền VND với dấu phẩy (input type text + formatVND)
 - Danh sách phòng **group theo Khu** (Khu 74, Khu 76, Khu 78...)
@@ -64,13 +64,13 @@
 
 ### 3.3 Hóa Đơn Hàng Tháng
 - Tổng = tiền phòng + điện + nước + tiền rác + tiền cáp mạng
-- Giá điện/nước/rác/mạng lấy mặc định từ Settings, có thể override từng hóa đơn
-- Tiền cáp mạng: mặc định fill từ settings, nhập 0 nếu phòng không dùng
+- Giá điện/nước/rác lấy mặc định từ Settings, có thể override từng hóa đơn
+- Tiền cáp mạng: lấy từ `rooms.internet_fee` nếu > 0, không thì carry-over từ tháng trước, không thì settings
 - **Tạo hàng loạt** (`/invoices/new`): bảng Excel-like, mỗi row = 1 phòng đang thuê
   - Cột sticky trái (Khu · Phòng + tên người thuê) + scroll ngang cho các cột số liệu
   - Checkbox chọn/bỏ từng phòng; cột "= Điện", "= Nước", "Tổng" tự tính real-time
   - Chọn tháng/năm → tự query phòng đã có hóa đơn → đánh dấu "Đã tạo" + disable
-  - **Auto-fill từ tháng trước**: khi chọn tháng/năm → query hóa đơn tháng trước → tự điền `electric_start` / `water_start` từ `electric_end` / `water_end`; tự điền `internet_fee` từ hóa đơn tháng trước theo từng phòng (fallback về settings nếu chưa có); `electric_end` / `water_end` reset về trống để nhập mới
+  - **Auto-fill từ tháng trước**: khi chọn tháng/năm → query hóa đơn tháng trước → tự điền `electric_start` / `water_start` từ `electric_end` / `water_end`; `internet_fee` theo thứ tự ưu tiên: `room.internet_fee > 0` → carry-over tháng trước → settings; `electric_end` / `water_end` reset về trống để nhập mới
   - Footer bảng hiện tổng **điện** (amber), tổng **nước** (blue), tổng **tiền** (green) — tính real-time theo các phòng được chọn
   - Submit → batch insert, báo kết quả (X tạo / Y lỗi)
 - **Danh sách** (`/invoices`): group theo tháng/năm, tháng mới nhất mở sẵn, các tháng cũ collapsed
@@ -90,6 +90,8 @@
   - `invoice-cut` class = `height:0; border-top: 1px dashed` — cut line giữa 2 slip, không thêm chiều cao
   - Page dùng `<style>` tag inline để override body/main padding khi in
   - **QR code** in bên phải (cột riêng, `width: 115px screen / 62mm print`), bảng phí bên trái
+  - QR ưu tiên: VietQR động (có sẵn số tiền + số phòng) → static image fallback → text ngân hàng
+- **Chi tiết hóa đơn** (`/invoices/[id]`): hiển thị QR thanh toán trên màn hình (dưới breakdown card)
 - **Dashboard** hiển thị bar chart (`StatsChart`) Điện/Nước/Tổng theo tháng — tất cả năm, có year selector
   - Kèm bảng **"Theo khu — tháng gần nhất có hóa đơn"**: Khu / Điện / Nước / Chưa thu / Tổng + footer, link sang /statistics
 - Đánh dấu đã thu / chưa thu
@@ -104,12 +106,14 @@
 - Server aggregate toàn bộ invoices (join `rooms(floor)`) → 3 dataset: `MonthStat[]` (chart) + `MonthDetail[]` (cards + bảng tháng) + `ZoneDetail[]` (bảng khu)
 
 ### 3.5 Cài Đặt
-- Giá điện (đ/kWh), giá nước (đ/m³), tiền rác (đ/tháng), cáp mạng (đ/tháng)
-- Thông tin ngân hàng (tên NH, số TK, chủ TK)
-- **QR code thanh toán**: upload ảnh → lưu vào Supabase Storage bucket `qr-images`, URL lưu vào `settings.qr_image_url`
+- Giá điện (đ/kWh), giá nước (đ/m³), tiền rác (đ/tháng), cáp mạng mặc định (đ/tháng — fallback khi phòng không set)
+- Thông tin ngân hàng (tên NH, số TK, chủ TK, **mã VietQR**)
+- **VietQR động**: nhập `bank_bin` (vd: `VCB`, `TCB`, `MB`) + `bank_account` → QR trên hóa đơn tự điền sẵn số tiền + nội dung (`"K{floor} P{name} T{month}/{year}"`)
+  - Helper `buildVietQrUrl()` trong `invoices/_utils.ts` — dùng API `img.vietqr.io/image/{bin}-{acc}-qr_only.jpg`
+  - Ưu tiên VietQR động > static image (`qr_image_url`) > text ngân hàng
+- **QR code tĩnh** (fallback): upload ảnh → lưu vào Supabase Storage bucket `qr-images`, URL lưu vào `settings.qr_image_url`
   - Path: `{user_id}/qr.{ext}` (upsert — mỗi user 1 file)
   - Hiển thị preview trong settings; nút Thay ảnh / Xóa
-  - Tự động in trên hóa đơn (đơn lẻ + hàng loạt) nếu có URL
 - Mỗi user có 1 row settings riêng (upsert theo `user_id`)
 
 ### 3.6 Auth
@@ -125,7 +129,7 @@
 -- Phòng
 rooms (
   id, user_id,
-  name, floor, price, description, status,  -- floor = số khu (74, 76, 78...)
+  name, floor, price, internet_fee, description, status,  -- floor = số khu (74, 76, 78...), internet_fee per phòng (0 = không dùng)
   created_at
 )
 
@@ -167,7 +171,7 @@ rental_history (
 settings (
   id, user_id [unique],
   electric_price, water_price, garbage_fee, internet_fee,
-  bank_name, bank_account, bank_owner, qr_image_url,
+  bank_name, bank_account, bank_owner, bank_bin, qr_image_url,
   updated_at
 )
 ```
@@ -315,8 +319,9 @@ src/
 - Export `type MonthStat` — dùng chung cho cả dashboard và statistics page
 
 ### Invoices — shared utils
-- `invoices/_utils.ts` export `type InvoiceWithRoom` và `sortInvoices<T>()` — dùng chung cho `invoice-list`, `print/page`, `excel-export-button`, `page.tsx`
+- `invoices/_utils.ts` export `type InvoiceWithRoom`, `sortInvoices<T>()`, và `buildVietQrUrl()` — dùng chung cho `invoice-list`, `print/page`, `excel-export-button`, `page.tsx`, `[id]/page.tsx`
 - Supabase không tự sort → luôn gọi `sortInvoices()` trước khi render hoặc export (sort theo `floor` → tên phòng numeric)
+- `buildVietQrUrl(settings, amount, room, month, year)` → trả về URL VietQR hoặc `null` nếu thiếu `bank_bin`/`bank_account`
 
 ### Excel Export (`xlsx` library)
 - Money columns phải là **số thực** (không dùng `toLocaleString`) để Excel SUM được

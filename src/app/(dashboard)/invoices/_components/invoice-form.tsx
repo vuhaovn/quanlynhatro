@@ -126,7 +126,7 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
       water_end: '',
       water_price: settings?.water_price?.toString() ?? '15000',
       garbage_fee: settings?.garbage_fee ?? 0,
-      internet_fee: settings?.internet_fee ?? 0,
+      internet_fee: room.internet_fee > 0 ? room.internet_fee : (settings?.internet_fee ?? 0),
       note: '',
       included: true,
     }))
@@ -154,16 +154,21 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
 
       const draft = loadDraftFromStorage(month, year)
 
+      const roomInternetMap = new Map(rooms.map((r) => [r.id, r.internet_fee]))
+
       setRows((current) =>
         current.map((row) => {
           const p = prevMap.get(row.room_id)
+          const roomInternet = roomInternetMap.get(row.room_id) ?? 0
           const base = {
             ...row,
             electric_start: p?.electric_end != null ? p.electric_end.toString() : '',
             electric_end: '',
             water_start: p?.water_end != null ? p.water_end.toString() : '',
             water_end: '',
-            internet_fee: p?.internet_fee != null ? p.internet_fee : row.internet_fee,
+            internet_fee: roomInternet > 0
+              ? roomInternet
+              : (p?.internet_fee != null ? p.internet_fee : (settings?.internet_fee ?? 0)),
           }
           if (!draft) return base
           const d = draft.data[row.room_id]

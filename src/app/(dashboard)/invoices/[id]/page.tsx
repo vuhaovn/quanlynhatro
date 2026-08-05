@@ -2,8 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
-import { Invoice, Room, Tenant } from '@/types/database'
+import { Invoice, Room, Tenant, Settings } from '@/types/database'
 import { InvoiceActions } from './invoice-actions'
+import { buildVietQrUrl } from '../_utils'
 
 function fmt(n: number) { return n.toLocaleString('vi-VN') }
 
@@ -16,19 +17,25 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   if (!invoiceRes.data) notFound()
   const invoice = invoiceRes.data as Invoice
 
-  const [roomRes, tenantRes] = await Promise.all([
+  const [roomRes, tenantRes, settingsRes] = await Promise.all([
     supabase.from('rooms').select('*').eq('id', invoice.room_id).single(),
     supabase.from('tenants').select('*').eq('id', invoice.tenant_id).single(),
+    supabase.from('settings').select('*').single(),
   ])
 
   const room = roomRes.data as Room | null
   const tenant = tenantRes.data as Tenant | null
+  const settings = settingsRes.data as Settings | null
 
   const electricUsage = invoice.electric_end - invoice.electric_start
   const waterUsage = invoice.water_end - invoice.water_start
   const roomLabel = room
     ? (room.floor ? `Khu ${room.floor} · ${room.name}` : room.name)
     : 'Phòng không xác định'
+
+  const qrSrc = settings
+    ? (buildVietQrUrl(settings, invoice.total_amount, room ?? { name: '', floor: null }, invoice.month, invoice.year) ?? settings.qr_image_url)
+    : null
 
   return (
     <>
@@ -143,6 +150,22 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             {invoice.is_paid && invoice.paid_at && (
               <p className="text-xs text-green-600">
                 Thu ngày {new Date(invoice.paid_at).toLocaleDateString('vi-VN')}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* QR thanh toán */}
+        {qrSrc && (
+          <div className="rounded-xl border bg-card px-4 py-4 flex flex-col items-center gap-2">
+            <p className="text-xs text-muted-foreground font-medium">Quét để thanh toán</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrSrc} alt="QR thanh toán" width={180} height={180} className="rounded-lg" />
+            {settings?.bank_name && (
+              <p className="text-xs text-center text-muted-foreground leading-tight">
+                {settings.bank_name}
+                {settings.bank_account && ` · ${settings.bank_account}`}
+                {settings.bank_owner && <><br />{settings.bank_owner}</>}
               </p>
             )}
           </div>

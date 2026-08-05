@@ -15,6 +15,7 @@ const schema = z.object({
   name: z.string().min(1, 'Tên phòng không được để trống'),
   floor: z.preprocess((v) => (v === '' || v === null ? null : Number(v)), z.number().int().nullable()),
   price: z.preprocess((v) => Number(String(v).replace(/,/g, '')), z.number().positive('Giá thuê phải lớn hơn 0')),
+  internet_fee: z.preprocess((v) => Number(v) || 0, z.number().min(0)),
   description: z.string().nullable(),
 })
 
@@ -36,6 +37,7 @@ export function RoomForm({ room }: Props) {
     name: room?.name ?? '',
     floor: room?.floor?.toString() ?? '',
     price: room?.price ? formatVND(room.price.toString()) : '',
+    internet_fee: room?.internet_fee?.toString() ?? '0',
     description: room?.description ?? '',
   })
 
@@ -56,6 +58,7 @@ export function RoomForm({ room }: Props) {
       name: result.data.name,
       floor: result.data.floor,
       price: result.data.price,
+      internet_fee: result.data.internet_fee,
       description: result.data.description || null,
     }
 
@@ -114,6 +117,23 @@ export function RoomForm({ room }: Props) {
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">đ</span>
           </div>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="internet_fee">Tiền cáp mạng/tháng</Label>
+        <div className="relative">
+          <Input
+            id="internet_fee"
+            type="number"
+            inputMode="numeric"
+            placeholder="0 nếu không dùng"
+            value={form.internet_fee}
+            onChange={(e) => setForm({ ...form, internet_fee: e.target.value })}
+            min={0}
+            className="pr-7"
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">đ</span>
         </div>
       </div>
 
