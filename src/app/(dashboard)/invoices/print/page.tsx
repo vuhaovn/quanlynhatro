@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Tenant, Settings } from "@/types/database";
 import { PrintTrigger } from "./print-trigger";
+import { DownloadImageButton } from "./download-button";
 import Link from "next/link";
 import { InvoiceWithRoom, sortInvoices, buildVietQrUrl } from "../_utils";
 
@@ -103,11 +104,16 @@ export default async function PrintInvoicesPage({
                 ? (buildVietQrUrl(settings, invoice.total_amount, invoice.room ?? { name: '', floor: null }, invoice.month, invoice.year) ?? settings.qr_image_url)
                 : null
 
+              const roomLabel2 = invoice.room
+                ? (invoice.room.floor ? `K${invoice.room.floor}-P${invoice.room.name}` : `P${invoice.room.name}`)
+                : 'hoadon'
+              const fileName = `${roomLabel2}-T${invoice.month}-${invoice.year}`
+
               return (
                 <div key={invoice.id} className="relative">
-                  <div className="invoice-slip border rounded-lg p-4 mx-auto mb-3 max-w-2xl print:max-w-none print:rounded-none print:border-0 print:mx-0 print:mb-0">
+                  <div id={`slip-${invoice.id}`} className="invoice-slip border rounded-lg p-4 mx-auto mb-3 max-w-2xl print:max-w-none print:rounded-none print:border-0 print:mx-0 print:mb-0">
                     {/* Header */}
-                    <div className="flex justify-between items-start mb-2">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start print:flex-row print:justify-between print:items-start mb-2 gap-0.5 sm:gap-0">
                       <div>
                         <div
                           style={{
@@ -122,7 +128,7 @@ export default async function PrintInvoicesPage({
                           Tháng {invoice.month}/{invoice.year}
                         </div>
                       </div>
-                      <div style={{ textAlign: "right" }}>
+                      <div className="sm:text-right print:text-right">
                         <div style={{ fontSize: "16px" }}>
                           {invoice.tenant?.full_name}
                         </div>
@@ -135,13 +141,7 @@ export default async function PrintInvoicesPage({
                     <hr className="my-2 border-gray-300" />
 
                     {/* Body: fee table (left) + QR column (right) */}
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "12px",
-                        alignItems: "stretch",
-                      }}
-                    >
+                    <div className="flex flex-col sm:flex-row print:flex-row" style={{ gap: "12px", alignItems: "stretch" }}>
                       {/* Fee table */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <table
@@ -285,18 +285,8 @@ export default async function PrintInvoicesPage({
                       {/* QR column — full height, border on left */}
                       {qrSrc && (
                         <div
-                          className="qr-col"
-                          style={{
-                            width: "115px",
-                            flexShrink: 0,
-                            borderLeft: "1px dashed #ccc",
-                            paddingLeft: "10px",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: "5px",
-                          }}
+                          className="qr-col flex flex-col items-center justify-center gap-[5px] border-t border-dashed border-gray-300 pt-2 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-[10px] print:border-t-0 print:border-l print:pt-0 print:pl-[10px]"
+                          style={{ flexShrink: 0 }}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
@@ -346,6 +336,11 @@ export default async function PrintInvoicesPage({
                         * {invoice.note}
                       </div>
                     )}
+                  </div>
+
+                  {/* Download button — mobile only */}
+                  <div className="print:hidden sm:hidden flex justify-center my-2">
+                    <DownloadImageButton slipId={`slip-${invoice.id}`} fileName={fileName} />
                   </div>
 
                   {/* Cut line between the two slips */}
