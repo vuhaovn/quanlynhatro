@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { Tenant, Settings } from "@/types/database";
 import { PrintTrigger } from "./print-trigger";
-import { DownloadImageButton } from "./download-button";
 import Link from "next/link";
 import { InvoiceWithRoom, sortInvoices, buildVietQrUrl } from "../_utils";
 
@@ -104,14 +103,9 @@ export default async function PrintInvoicesPage({
                 ? (buildVietQrUrl(settings, invoice.total_amount, invoice.room ?? { name: '', floor: null }, invoice.month, invoice.year) ?? settings.qr_image_url)
                 : null
 
-              const roomLabel2 = invoice.room
-                ? (invoice.room.floor ? `K${invoice.room.floor}-P${invoice.room.name}` : `P${invoice.room.name}`)
-                : 'hoadon'
-              const fileName = `${roomLabel2}-T${invoice.month}-${invoice.year}`
-
               return (
                 <div key={invoice.id} className="relative">
-                  <div id={`slip-${invoice.id}`} className="invoice-slip border rounded-lg p-4 mx-auto mb-3 max-w-2xl print:max-w-none print:rounded-none print:border-0 print:mx-0 print:mb-0">
+                  <div className="invoice-slip border rounded-lg p-4 mx-auto mb-3 max-w-2xl print:max-w-none print:rounded-none print:border-0 print:mx-0 print:mb-0">
                     {/* Header */}
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start print:flex-row print:justify-between print:items-start mb-2 gap-0.5 sm:gap-0">
                       <div>
@@ -336,11 +330,6 @@ export default async function PrintInvoicesPage({
                         * {invoice.note}
                       </div>
                     )}
-                  </div>
-
-                  {/* Download button — mobile only */}
-                  <div className="print:hidden sm:hidden flex justify-center my-2">
-                    <DownloadImageButton slipId={`slip-${invoice.id}`} fileName={fileName} />
                   </div>
 
                   {/* Cut line between the two slips */}
