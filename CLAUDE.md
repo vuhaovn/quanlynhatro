@@ -260,7 +260,12 @@ src/
 ## 6. CÁC LƯU Ý KỸ THUẬT QUAN TRỌNG
 
 ### Supabase
-- **Keep-alive chống pause free tier**: Supabase pause project sau 7 ngày không có hoạt động DB. Giải pháp: route `/api/keep-alive` (query nhẹ `settings` qua REST + anon key) + Vercel Cron trong `vercel.json` gọi mỗi ngày lúc 0h UTC. Middleware matcher đã loại trừ `/api` để cron không bị redirect về `/login`.
+- **Keep-alive chống pause free tier**: Supabase pause project sau 7 ngày không có hoạt động DB. 2 lớp ping:
+  1. **Vercel Cron** (`vercel.json`, 0h UTC hằng ngày) → `/api/keep-alive`
+  2. **GitHub Actions** (`.github/workflows/keep-alive.yml`, 12h UTC hằng ngày) → `/api/keep-alive?source=github` + ping thẳng Supabase nếu có secrets `SUPABASE_URL`/`SUPABASE_ANON_KEY`; tự gọi API enable workflow để không bị GitHub tắt sau 60 ngày
+  - Route gọi RPC `keep_alive_ping(p_source)` (`supabase/keep-alive.sql`, security definer) → INSERT vào `keep_alive_log` (giữ 90 ngày, chống spam 5 phút/source); fallback SELECT `settings` nếu RPC chưa có. Trả **502** khi Supabase lỗi để cron hiện failed
+  - Kiểm tra lịch sử ping: `select source, pinged_at from keep_alive_log order by pinged_at desc limit 30;`
+  - Middleware matcher đã loại trừ `/api` để cron không bị redirect về `/login`.
 - Client **không typed** với Database generic (tránh lỗi `never`) — cast kết quả thủ công: `data as Room[]`
 - Query có **join** (vd `room:rooms(floor)`) phải cast qua `as unknown as {...}[]` — cast thẳng sẽ lỗi type mismatch
 - Zod v4: dùng `.issues` không phải `.errors` trên ZodError
