@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
-import { ChevronDown, ChevronUp, Printer, CheckSquare, Square, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Printer, CheckSquare, Square, MinusSquare, X } from 'lucide-react'
 import { InvoiceWithRoom, sortInvoices } from '../_utils'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
@@ -26,7 +26,6 @@ interface MonthGroup {
 
 export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[] }) {
   const [filter, setFilter] = useState<Filter>('all')
-  const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   function toggleSelect(id: string) {
@@ -48,8 +47,7 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
     })
   }
 
-  function exitSelectionMode() {
-    setSelectionMode(false)
+  function clearSelection() {
     setSelectedIds(new Set())
   }
 
@@ -124,6 +122,21 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
     })
   }
 
+  // Tổng tiền các phòng đang được chọn
+  const selection = useMemo(() => {
+    let count = 0, total = 0, paid = 0, unpaid = 0
+    const months = new Set<string>()
+    for (const i of invoices) {
+      if (!selectedIds.has(i.id)) continue
+      count++
+      total += i.total_amount
+      if (i.is_paid) paid += i.total_amount
+      else unpaid += i.total_amount
+      months.add(`${i.month}/${i.year}`)
+    }
+    return { count, total, paid, unpaid, monthCount: months.size }
+  }, [invoices, selectedIds])
+
   const totalUnpaid = invoices.filter((i) => !i.is_paid).length
   const totalPaid = invoices.filter((i) => i.is_paid).length
 
@@ -138,8 +151,8 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
   }, [groups, filter])
 
   return (
-    <div className="space-y-3">
-      {/* Filter tabs + select mode toggle */}
+    <div className={`space-y-3 ${selection.count > 0 ? 'pb-28' : ''}`}>
+      {/* Filter tabs */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-1.5">
           {(
@@ -162,21 +175,13 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
             </button>
           ))}
         </div>
-        {selectionMode ? (
+        {selection.count > 0 && (
           <button
-            onClick={exitSelectionMode}
+            onClick={clearSelection}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-3 w-3" />
-            Hủy
-          </button>
-        ) : (
-          <button
-            onClick={() => setSelectionMode(true)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <CheckSquare className="h-3 w-3" />
-            Chọn để in
+            Bỏ chọn
           </button>
         )}
       </div>
@@ -195,19 +200,20 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
               <div key={group.key} className="rounded-xl border bg-card overflow-hidden">
                 {/* Group header */}
                 <div className="flex items-center">
-                  {selectionMode && (
-                    <button
-                      onClick={() => toggleSelectAll(group.invoices.map((i) => i.id))}
-                      className="pl-3 pr-1 py-3 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {group.invoices.every((i) => selectedIds.has(i.id))
-                        ? <CheckSquare className="h-4 w-4 text-primary" />
+                  <button
+                    onClick={() => toggleSelectAll(group.invoices.map((i) => i.id))}
+                    aria-label="Chọn tất cả phòng trong tháng"
+                    className="pl-3 pr-1 py-3 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {group.invoices.every((i) => selectedIds.has(i.id))
+                      ? <CheckSquare className="h-4 w-4 text-primary" />
+                      : group.invoices.some((i) => selectedIds.has(i.id))
+                        ? <MinusSquare className="h-4 w-4 text-primary" />
                         : <Square className="h-4 w-4" />}
-                    </button>
-                  )}
+                  </button>
                   <button
                     onClick={() => toggleGroup(group.key)}
-                    className="flex-1 flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
+                    className="flex-1 flex items-center justify-between pl-2 pr-4 py-3 hover:bg-muted/30 transition-colors"
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="font-semibold text-sm">
@@ -242,37 +248,27 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
                       return (
                         <div
                           key={inv.id}
-                          className={`flex items-center justify-between px-4 py-2.5 border-b last:border-0 hover:bg-muted/30 transition-colors ${
-                            selectionMode && selectedIds.has(inv.id) ? 'bg-primary/5' : ''
+                          className={`flex items-center justify-between pr-4 border-b last:border-0 hover:bg-muted/30 transition-colors ${
+                            selectedIds.has(inv.id) ? 'bg-primary/5' : ''
                           }`}
                         >
-                          {/* Checkbox in selection mode */}
-                          {selectionMode && (
-                            <button
-                              onClick={() => toggleSelect(inv.id)}
-                              className="mr-2 shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                              {selectedIds.has(inv.id)
-                                ? <CheckSquare className="h-4 w-4 text-primary" />
-                                : <Square className="h-4 w-4" />}
-                            </button>
-                          )}
-                          {/* Room label → links to detail (disabled in selection mode) */}
-                          {selectionMode ? (
-                            <button
-                              onClick={() => toggleSelect(inv.id)}
-                              className="flex-1 min-w-0 text-sm font-medium truncate text-left"
-                            >
-                              {roomLabel(inv.room)}
-                            </button>
-                          ) : (
+                          {/* Checkbox — chọn phòng để cộng tổng / in */}
+                          <button
+                            onClick={() => toggleSelect(inv.id)}
+                            aria-label={`Chọn ${roomLabel(inv.room)}`}
+                            className="shrink-0 pl-3 pr-2 py-2.5 text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            {selectedIds.has(inv.id)
+                              ? <CheckSquare className="h-4 w-4 text-primary" />
+                              : <Square className="h-4 w-4" />}
+                          </button>
+                          {/* Room label → links to detail */}
                           <Link
                             href={`/invoices/${inv.id}`}
-                            className="flex-1 min-w-0 text-sm font-medium truncate"
+                            className="flex-1 min-w-0 py-2.5 text-sm font-medium truncate"
                           >
                             {roomLabel(inv.room)}
                           </Link>
-                          )}
 
                           <div className="flex items-center gap-2 shrink-0 ml-3">
                             <span className="text-sm font-semibold tabular-nums">
@@ -312,16 +308,42 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
       )}
 
       {/* Sticky bottom bar when invoices are selected */}
-      {selectionMode && selectedIds.size > 0 && (
-        <div className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-foreground text-background rounded-full shadow-lg px-4 py-2.5">
-          <span className="text-sm font-medium">Đã chọn {selectedIds.size} hóa đơn</span>
-          <button
-            onClick={printSelected}
-            className="flex items-center gap-1.5 bg-background text-foreground text-sm font-semibold px-3 py-1 rounded-full hover:bg-muted transition-colors"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            In ngay
-          </button>
+      {selection.count > 0 && (
+        <div className="fixed left-3 right-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[28rem] z-50 rounded-2xl bg-foreground text-background shadow-xl px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs opacity-70">
+                Đã chọn {selection.count} phòng
+                {selection.monthCount > 1 && ` · ${selection.monthCount} tháng`}
+              </div>
+              <div className="text-xl font-bold tabular-nums leading-tight">
+                {fmt(selection.total)}đ
+              </div>
+              {selection.paid > 0 && selection.unpaid > 0 && (
+                <div className="text-xs mt-0.5 tabular-nums">
+                  <span className="text-orange-300">Chưa thu {fmt(selection.unpaid)}đ</span>
+                  <span className="opacity-50"> · </span>
+                  <span className="text-green-300">Đã thu {fmt(selection.paid)}đ</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={printSelected}
+                className="flex items-center gap-1.5 bg-background text-foreground text-sm font-semibold px-3 py-1.5 rounded-full hover:bg-muted transition-colors"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                In
+              </button>
+              <button
+                onClick={clearSelection}
+                aria-label="Bỏ chọn"
+                className="p-1.5 rounded-full opacity-70 hover:opacity-100 transition-opacity"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

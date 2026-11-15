@@ -81,7 +81,7 @@
   - `?ids=id1,id2,...` → in các hóa đơn được chọn (fetch `.in("id", [...])`)
   - Nút "In" trên `/invoices/[id]` mở `/invoices/print?ids={id}` — không còn `window.print()` riêng
   - Nút "In tháng" → dialog chọn tháng/năm → mở tab mới
-  - Checkbox mode trong danh sách → sticky bottom bar → mở print với `?ids=`
+  - Checkbox luôn hiện trước mỗi phòng (+ checkbox chọn cả tháng ở group header) → thanh nổi dưới đáy hiện **tổng tiền các phòng đã chọn** (tách Chưa thu / Đã thu nếu lẫn, số tháng nếu chọn nhiều tháng) + nút In mở print với `?ids=`
 - **Xuất Excel** (`ExcelExportButton`): nút → dialog chọn tháng/năm → xuất `.xlsx`
   - Dữ liệu giữ nguyên số (không `fmt()`), dùng `cell.z = '#,##0'` để format hiển thị trong Excel
   - Dùng generated columns (`electric_total`, `water_total`, `total_amount`) thay vì tính lại
