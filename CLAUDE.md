@@ -277,6 +277,7 @@ src/
   - Middleware matcher đã loại trừ `/api` để cron không bị redirect về `/login`.
 - Client **không typed** với Database generic (tránh lỗi `never`) — cast kết quả thủ công: `data as Room[]`
 - Query có **join** (vd `room:rooms(floor)`) phải cast qua `as unknown as {...}[]` — cast thẳng sẽ lỗi type mismatch
+- **tenants ↔ rooms có 2 FK** (`tenants.room_id` + `rooms.payer_tenant_id`) → join giữa 2 bảng này PHẢI chỉ rõ FK: `room:rooms!room_id(...)` (từ tenants) hoặc `tenants!room_id(...)` (từ rooms). Không chỉ rõ → PostgREST lỗi `PGRST201`, query trả data rỗng
 - Zod v4: dùng `.issues` không phải `.errors` trên ZodError
 - Generated columns (`electric_total`, `water_total`, `total_amount`) — loại khỏi Insert type
 - Settings dùng `upsert` với `onConflict: 'user_id'`
