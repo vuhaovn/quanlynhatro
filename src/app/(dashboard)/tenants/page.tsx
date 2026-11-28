@@ -13,7 +13,8 @@ export default async function TenantsPage() {
   const supabase = await createClient()
   const { data } = await supabase
     .from('tenants')
-    .select('*, room:rooms(name, floor, payer_tenant_id)')
+    // !room_id: tenants↔rooms có 2 FK (tenants.room_id + rooms.payer_tenant_id) → phải chỉ rõ FK, không PostgREST báo lỗi ambiguous
+    .select('*, room:rooms!room_id(name, floor, payer_tenant_id)')
     .order('full_name')
 
   // Sắp xếp theo khu → số phòng (numeric) → tên; người chưa gán phòng xếp cuối
