@@ -62,6 +62,8 @@ export function TenantForm({ tenant, rooms }: Props) {
     religion: tenant?.religion ?? '',
     occupation: tenant?.occupation ?? '',
   })
+  const wasPayer = !!tenant?.room_id && rooms.find((r) => r.id === tenant.room_id)?.payer_tenant_id === tenant.id
+  const [isPayer, setIsPayer] = useState(wasPayer)
   const [returningTenant, setReturningTenant] = useState<Tenant | null>(null)
   const [reactivateId, setReactivateId] = useState<string | null>(null)
 
@@ -165,7 +167,9 @@ export function TenantForm({ tenant, rooms }: Props) {
       occupation: result.data.occupation,
     }
 
+    let savedId: string
     if (reactivateId) {
+      savedId = reactivateId
       const { error } = await supabase
         .from('tenants')
         .update({ ...payload, is_active: true, end_date: null })
@@ -176,6 +180,7 @@ export function TenantForm({ tenant, rooms }: Props) {
       }
       toast.success('Đã tái kích hoạt người thuê')
     } else if (isEdit) {
+      savedId = tenant.id
       const oldRoomId = tenant.room_id
       const newRoomId = payload.room_id
       const updateData = tenant.is_active
@@ -200,12 +205,33 @@ export function TenantForm({ tenant, rooms }: Props) {
       toast.success(tenant.is_active ? 'Đã cập nhật thông tin' : 'Đã tái kích hoạt người thuê')
     } else {
       const { data: { user } } = await supabase.auth.getUser()
-      const { error } = await supabase.from('tenants').insert({ ...payload, is_active: true, user_id: user!.id })
-      if (error) { toast.error('Lỗi: ' + error.message); setLoading(false); return }
+      const { data: inserted, error } = await supabase
+        .from('tenants')
+        .insert({ ...payload, is_active: true, user_id: user!.id })
+        .select('id')
+        .single()
+      if (error || !inserted) { toast.error('Lỗi: ' + (error?.message ?? 'không tạo được')); setLoading(false); return }
+      savedId = (inserted as { id: string }).id
       if (payload.room_id) {
         await supabase.from('rooms').update({ status: 'rented' }).eq('id', payload.room_id)
       }
       toast.success('Đã thêm người thuê')
+    }
+
+    // Cập nhật người trả tiền của phòng
+    const oldRoomId = tenant?.room_id ?? null
+    const newRoomId = payload.room_id
+    if (wasPayer && oldRoomId && oldRoomId !== newRoomId) {
+      // Chuyển phòng → bỏ vai trò trả tiền ở phòng cũ
+      await supabase.from('rooms').update({ payer_tenant_id: null }).eq('id', oldRoomId).eq('payer_tenant_id', savedId)
+    }
+    if (newRoomId) {
+      if (isPayer) {
+        const { error } = await supabase.from('rooms').update({ payer_tenant_id: savedId }).eq('id', newRoomId)
+        if (error) toast.error('Lỗi lưu người trả tiền: ' + error.message)
+      } else if (wasPayer && oldRoomId === newRoomId) {
+        await supabase.from('rooms').update({ payer_tenant_id: null }).eq('id', newRoomId).eq('payer_tenant_id', savedId)
+      }
     }
 
     router.refresh()
@@ -428,6 +454,23 @@ export function TenantForm({ tenant, rooms }: Props) {
           </SelectContent>
         </Select>
       </div>
+
+      {form.room_id && (
+        <label className="flex items-start gap-2.5 rounded-lg border px-3 py-2.5 cursor-pointer hover:bg-muted/40">
+          <input
+            type="checkbox"
+            checked={isPayer}
+            onChange={(e) => setIsPayer(e.target.checked)}
+            className="mt-0.5 rounded"
+          />
+          <span className="text-sm">
+            <span className="font-medium">Người trả tiền của phòng</span>
+            <span className="block text-xs text-muted-foreground">
+              Hóa đơn hàng tháng sẽ ghi tên người này. Mỗi phòng chỉ 1 người — chọn người này sẽ thay người trả tiền cũ.
+            </span>
+          </span>
+        </label>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">

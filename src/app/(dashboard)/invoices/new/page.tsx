@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { Room, Tenant, Settings } from '@/types/database'
 import { InvoiceForm } from '../_components/invoice-form'
+import { pickPayer } from '@/lib/payer'
 
 export default async function NewInvoicePage() {
   const supabase = await createClient()
@@ -20,7 +21,7 @@ export default async function NewInvoicePage() {
   const roomsWithTenant = rooms
     .map((room) => ({
       ...room,
-      tenant: tenants.find((t) => t.room_id === room.id) ?? null,
+      tenant: pickPayer(room.payer_tenant_id, tenants.filter((t) => t.room_id === room.id)),
     }))
     .sort((a, b) => {
       const za = a.floor ?? 0, zb = b.floor ?? 0

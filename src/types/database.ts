@@ -9,6 +9,7 @@ export interface Room {
   internet_fee: number
   description: string | null
   status: RoomStatus
+  payer_tenant_id: string | null   // người đại diện trả tiền — dùng pickPayer() để resolve
   created_at: string
 }
 

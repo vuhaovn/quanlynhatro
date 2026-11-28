@@ -10,6 +10,7 @@ type TenantWithRoom = Tenant & { room: Pick<Room, 'name' | 'floor'> | null }
 interface Props {
   active: TenantWithRoom[]
   inactive: TenantWithRoom[]
+  payerIds: string[]
 }
 
 // YYYY-MM-DD → DD/MM/YYYY (import-form đọc được định dạng này)
@@ -26,7 +27,7 @@ function tempResidence(v: boolean | null): string {
 }
 
 // Tên cột trùng với keyword của trang Import → file xuất ra có thể import lại
-function buildRows(list: TenantWithRoom[], withEndDate: boolean) {
+function buildRows(list: TenantWithRoom[], withEndDate: boolean, payerSet: Set<string> = new Set()) {
   return list.map((t, i) => ({
     'STT': i + 1,
     'Họ và tên': t.full_name,
@@ -43,6 +44,7 @@ function buildRows(list: TenantWithRoom[], withEndDate: boolean) {
     'Thời gian bắt đầu ở': fmtDate(t.start_date),
     'Đăng ký tạm trú': tempResidence(t.temp_residence),
     'Tiền cọc': t.deposit,
+    ...(withEndDate ? {} : { 'Người đại diện': payerSet.has(t.id) ? 'x' : '' }),
     ...(withEndDate ? { 'Khu': t.room?.floor ?? '', 'Ngày rời': fmtDate(t.end_date) } : {}),
   }))
 }
@@ -69,8 +71,9 @@ function makeSheet(rows: ReturnType<typeof buildRows>) {
   return ws
 }
 
-export function TenantExportButton({ active, inactive }: Props) {
+export function TenantExportButton({ active, inactive, payerIds }: Props) {
   const handleExport = () => {
+    const payerSet = new Set(payerIds)
     const workbook = XLSX.utils.book_new()
 
     // Mỗi khu 1 sheet (active đã được sort theo khu → phòng ở page.tsx)
@@ -82,7 +85,7 @@ export function TenantExportButton({ active, inactive }: Props) {
       zoneGroups.set(zone, list)
     }
     for (const [zone, list] of zoneGroups) {
-      XLSX.utils.book_append_sheet(workbook, makeSheet(buildRows(list, false)), zone != null ? `Khu ${zone}` : 'Chưa gán phòng')
+      XLSX.utils.book_append_sheet(workbook, makeSheet(buildRows(list, false, payerSet)), zone != null ? `Khu ${zone}` : 'Chưa gán phòng')
     }
 
     if (inactive.length > 0) {

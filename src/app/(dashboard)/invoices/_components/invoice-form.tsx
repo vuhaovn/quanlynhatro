@@ -11,7 +11,7 @@ import { Room, Tenant, Settings } from '@/types/database'
 import { Loader2 } from 'lucide-react'
 
 interface RoomWithTenant extends Room {
-  tenant: Tenant | null
+  tenant: Tenant | null      // người đại diện trả tiền (pickPayer)
 }
 
 interface InvoiceRow {
@@ -110,7 +110,6 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const rooms = allRooms.filter((r) => r.tenant !== null)
-
   const [rows, setRows] = useState<InvoiceRow[]>(() =>
     rooms.map((room) => ({
       room_id: room.id,

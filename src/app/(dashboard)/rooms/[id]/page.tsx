@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { Room, Tenant } from '@/types/database'
 import { RoomForm } from '../_components/room-form'
 import { RoomActions } from '../_components/room-actions'
+import { RoomOccupants } from '../_components/room-occupants'
+import { pickPayer } from '@/lib/payer'
 
 export default async function RoomDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -14,13 +16,15 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
 
   const [roomRes, tenantRes] = await Promise.all([
     supabase.from('rooms').select('*').eq('id', id).single(),
-    supabase.from('tenants').select('*').eq('room_id', id).eq('is_active', true).maybeSingle(),
+    supabase.from('tenants').select('*').eq('room_id', id).eq('is_active', true).order('start_date'),
   ])
 
   if (!roomRes.data) notFound()
 
   const room = roomRes.data as Room
-  const tenant = tenantRes.data as Tenant | null
+  const occupants = (tenantRes.data ?? []) as Tenant[]
+  const payer = pickPayer(room.payer_tenant_id, occupants)
+  const explicitPayer = !!room.payer_tenant_id && occupants.some((t) => t.id === room.payer_tenant_id)
 
   return (
     <div className="space-y-4">
@@ -40,22 +44,20 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
       </div>
 
       {/* Current tenant */}
-      {tenant && (
+      {occupants.length > 0 && (
         <Card className="border-green-200 bg-green-50">
           <CardHeader className="px-4 pt-4 pb-1">
-            <CardTitle className="text-sm text-green-700">Người đang thuê</CardTitle>
+            <CardTitle className="text-sm text-green-700">
+              Người đang thuê{occupants.length > 1 ? ` (${occupants.length})` : ''}
+            </CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <Link href={`/tenants/${tenant.id}`} className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{tenant.full_name}</p>
-                <p className="text-xs text-muted-foreground">{tenant.phone} · CCCD: {tenant.cccd}</p>
-                <p className="text-xs text-muted-foreground">
-                  Từ {new Date(tenant.start_date).toLocaleDateString('vi-VN')}
-                </p>
-              </div>
-              <ChevronLeft className="h-4 w-4 rotate-180 text-muted-foreground" />
-            </Link>
+            <RoomOccupants
+              roomId={room.id}
+              occupants={occupants}
+              payerId={payer?.id ?? null}
+              explicit={explicitPayer}
+            />
           </CardContent>
         </Card>
       )}
@@ -71,7 +73,7 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
       </Card>
 
       {/* Danger zone */}
-      <RoomActions roomId={room.id} hasActiveTenant={!!tenant} />
+      <RoomActions roomId={room.id} hasActiveTenant={occupants.length > 0} />
     </div>
   )
 }

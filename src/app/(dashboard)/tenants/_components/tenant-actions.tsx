@@ -57,6 +57,9 @@ export function TenantActions({ tenant }: Props) {
       .eq('id', tenant.id)
     if (tenantError) { toast.error('Lỗi cập nhật: ' + tenantError.message); setLoading(false); return }
 
+    // Nếu là người trả tiền → bỏ chọn, phòng tự chuyển sang người vào sớm nhất còn lại
+    await supabase.from('rooms').update({ payer_tenant_id: null }).eq('id', tenant.room_id!).eq('payer_tenant_id', tenant.id)
+
     const { count } = await supabase
       .from('tenants')
       .select('*', { count: 'exact', head: true })

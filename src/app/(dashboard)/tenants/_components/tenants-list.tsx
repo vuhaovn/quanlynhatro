@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { Search, ChevronDown, ChevronUp, Wallet } from 'lucide-react'
 import Link from 'next/link'
 import { Tenant, Room } from '@/types/database'
 
@@ -12,6 +12,7 @@ type TenantWithRoom = Tenant & { room: Pick<Room, 'name' | 'floor'> | null }
 interface Props {
   active: TenantWithRoom[]
   inactive: TenantWithRoom[]
+  payerIds: string[]   // người trả tiền của các phòng có ≥ 2 người
 }
 
 function roomLabel(room: TenantWithRoom['room']) {
@@ -19,12 +20,19 @@ function roomLabel(room: TenantWithRoom['room']) {
   return room.floor ? `Khu ${room.floor} · ${room.name}` : room.name
 }
 
-function TenantRow({ tenant, dim = false }: { tenant: TenantWithRoom; dim?: boolean }) {
+function TenantRow({ tenant, dim = false, isPayer = false }: { tenant: TenantWithRoom; dim?: boolean; isPayer?: boolean }) {
   return (
     <Link href={`/tenants/${tenant.id}`} className="block">
       <div className={`flex items-center justify-between px-1 py-2.5 border-b last:border-0 hover:bg-muted/40 transition-colors ${dim ? 'opacity-50' : ''}`}>
         <div className="min-w-0">
-          <p className="font-medium text-sm leading-tight">{tenant.full_name}</p>
+          <p className="font-medium text-sm leading-tight flex items-center gap-1.5">
+            {tenant.full_name}
+            {isPayer && (
+              <span className="inline-flex items-center gap-0.5 text-[11px] px-1.5 rounded-full bg-green-600 text-white font-normal">
+                <Wallet className="h-3 w-3" /> Trả tiền
+              </span>
+            )}
+          </p>
           <p className="text-xs text-muted-foreground mt-0.5">{tenant.phone}</p>
         </div>
         <span className={`text-xs shrink-0 ml-3 px-2 py-0.5 rounded-full ${
@@ -39,7 +47,8 @@ function TenantRow({ tenant, dim = false }: { tenant: TenantWithRoom; dim?: bool
   )
 }
 
-export function TenantsList({ active, inactive }: Props) {
+export function TenantsList({ active, inactive, payerIds }: Props) {
+  const payerSet = useMemo(() => new Set(payerIds), [payerIds])
   const [query, setQuery] = useState('')
   const [showInactive, setShowInactive] = useState(false)
 
@@ -92,7 +101,7 @@ export function TenantsList({ active, inactive }: Props) {
           </p>
           <div className="px-3">
             {filteredActive.map((t) => (
-              <TenantRow key={t.id} tenant={t} />
+              <TenantRow key={t.id} tenant={t} isPayer={payerSet.has(t.id)} />
             ))}
           </div>
         </div>

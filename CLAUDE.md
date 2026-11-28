@@ -43,6 +43,12 @@
   - Room status chỉ về "Trống" khi người CUỐI CÙNG rời đi
   - Dropdown chọn phòng hiện tất cả phòng (không filter status)
   - Hiển thị: `"Khu 74 - 101"` để phân biệt phòng cùng số khác khu
+- **Người trả tiền** (`rooms.payer_tenant_id`): mỗi phòng 1 người đại diện trả tiền
+  - Resolve qua `pickPayer()` (`lib/payer.ts`): payer_tenant_id nếu còn ở → không thì người vào sớm nhất
+  - Chọn ở: `/rooms/[id]` (nút "Chọn trả tiền" trong `RoomOccupants`) hoặc checkbox trong tenant form
+  - Tạo hóa đơn: `invoices.tenant_id` = payer — hóa đơn chỉ hiện 1 người đại diện, muốn đổi thì chọn lại ở `/rooms/[id]`
+  - Kết thúc hợp đồng / chuyển phòng → clear payer_tenant_id nếu trỏ vào người đó
+  - Danh sách người thuê: badge "Trả tiền" (chỉ phòng ≥ 2 người); Excel có cột "Người đại diện"
 
 ### 3.2 Quản lý Người Thuê
 - Thêm / sửa người thuê
@@ -132,6 +138,7 @@
 rooms (
   id, user_id,
   name, floor, price, internet_fee, description, status,  -- floor = số khu (74, 76, 78...), internet_fee per phòng (0 = không dùng)
+  payer_tenant_id,                           -- FK tenants, on delete set null — người trả tiền (supabase/payer.sql)
   created_at
 )
 

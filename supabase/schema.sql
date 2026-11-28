@@ -89,6 +89,9 @@ create table if not exists settings (
   updated_at timestamptz not null default now()
 );
 
+-- Người đại diện trả tiền của phòng (xem payer.sql)
+alter table rooms add column if not exists payer_tenant_id uuid references tenants(id) on delete set null;
+
 -- RLS
 alter table rooms enable row level security;
 alter table tenants enable row level security;
