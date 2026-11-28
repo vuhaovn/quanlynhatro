@@ -4,6 +4,7 @@ import { FileUp, Plus, Users } from 'lucide-react'
 import Link from 'next/link'
 import { Tenant, Room } from '@/types/database'
 import { TenantsList } from './_components/tenants-list'
+import { TenantExportButton } from './_components/tenant-export-button'
 
 type TenantWithRoom = Tenant & { room: Pick<Room, 'name' | 'floor'> | null }
 
@@ -14,7 +15,15 @@ export default async function TenantsPage() {
     .select('*, room:rooms(name, floor)')
     .order('full_name')
 
-  const tenants = (data ?? []) as TenantWithRoom[]
+  // Sắp xếp theo khu → số phòng (numeric) → tên; người chưa gán phòng xếp cuối
+  const tenants = ((data ?? []) as TenantWithRoom[]).sort((a, b) => {
+    if (!a.room !== !b.room) return a.room ? -1 : 1
+    const za = a.room?.floor ?? 0, zb = b.room?.floor ?? 0
+    if (za !== zb) return za - zb
+    const byRoom = (a.room?.name ?? '').localeCompare(b.room?.name ?? '', 'vi', { numeric: true })
+    if (byRoom !== 0) return byRoom
+    return a.full_name.localeCompare(b.full_name, 'vi')
+  })
   const active = tenants.filter((t) => t.is_active)
   const inactive = tenants.filter((t) => !t.is_active)
 
@@ -23,6 +32,7 @@ export default async function TenantsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">Người thuê</h1>
         <div className="flex gap-2">
+          {tenants.length > 0 && <TenantExportButton active={active} inactive={inactive} />}
           <Link href="/tenants/import">
             <Button size="sm" variant="outline" className="gap-1.5">
               <FileUp className="h-4 w-4" />

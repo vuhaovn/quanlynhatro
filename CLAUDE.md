@@ -57,6 +57,8 @@
 - **Tái kích hoạt**: khi nhập SĐT/CCCD trùng với tenant cũ (inactive) → banner gợi ý tái kích hoạt thay vì tạo mới
 - Kết thúc hợp đồng → lưu `rental_history`, phòng về trạng thái trống (nếu không còn ai)
 - Khi kết thúc hợp đồng: hiện bảng tính tiền cọc - hóa đơn chưa thu = hoàn trả
+- Danh sách sắp xếp theo **khu → số phòng (numeric) → tên**; người chưa gán phòng ở cuối
+- **Xuất Excel** (`TenantExportButton`): mỗi khu 1 sheet người đang thuê + sheet "Đã rời"; tên cột trùng keyword import → file xuất ra import lại được
 - **Import từ Excel** (`/tenants/import`): upload .xlsx → preview → import hàng loạt
   - Đọc tất cả sheet cùng lúc
   - Mapping sheet → Khu (tự điền từ tên sheet nếu là số)
