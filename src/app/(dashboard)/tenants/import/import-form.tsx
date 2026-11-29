@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
+import { parseDob } from '@/lib/dob'
 import { Upload, CheckCircle, XCircle, Loader2, RotateCcw } from 'lucide-react'
 
 interface Room {
@@ -45,6 +46,13 @@ function normalizeDate(value: unknown): string {
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10)
   return ''
+}
+
+// Ngày sinh: chấp nhận cả chỉ năm (1990) hoặc tháng/năm (3/1990)
+function normalizeDob(value: unknown): string {
+  if (!value) return ''
+  if (value instanceof Date) return value.toISOString().split('T')[0]
+  return parseDob(String(value)) ?? ''
 }
 
 function findCol(row: Record<string, unknown>, keywords: string[]): string {
@@ -109,7 +117,7 @@ export function ImportForm({ rooms }: Props) {
             const room_name = findCol(row, ['số phòng', 'phòng'])
             const start_date = normalizeDate(findColRaw(row, ['thời gian', 'bắt đầu', 'ngày vào']))
             const gender = findCol(row, ['giới tính'])
-            const date_of_birth = normalizeDate(findColRaw(row, ['ngày tháng năm sinh', 'ngày sinh', 'sinh']))
+            const date_of_birth = normalizeDob(findColRaw(row, ['ngày tháng năm sinh', 'ngày sinh', 'sinh']))
             const hometown = findCol(row, ['hộ khẩu', 'thường trú', 'địa danh'])
             const workplace = findCol(row, ['nơi làm việc', 'công ty'])
             const tempRaw = findCol(row, ['tạm trú']).toLowerCase()

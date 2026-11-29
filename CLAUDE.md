@@ -54,7 +54,7 @@
 - Thêm / sửa người thuê
 - Thông tin đầy đủ (bộ công an yêu cầu):
   - Họ tên, SĐT, CCCD
-  - Giới tính, Ngày sinh
+  - Giới tính, Ngày sinh (nhập tay: `dd/mm/yyyy`, `mm/yyyy` hoặc chỉ năm — `parseDob`/`formatDob` trong `lib/dob.ts`)
   - Hộ khẩu thường trú, Nơi làm việc, Công việc
   - Dân tộc, Tôn giáo
   - Đăng ký tạm trú (Có/Không)
@@ -148,7 +148,7 @@ tenants (
   full_name, phone, cccd, room_id,
   start_date, end_date, is_active, deposit,
   -- Thông tin nhân thân (bộ công an)
-  gender, date_of_birth,
+  gender, date_of_birth,                     -- TEXT: "YYYY" | "YYYY-MM" | "YYYY-MM-DD" (supabase/dob-text.sql) — parse/format qua lib/dob.ts
   hometown, workplace, occupation,
   ethnicity, religion,
   temp_residence,                            -- boolean

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Download } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import { Tenant, Room } from '@/types/database'
+import { formatDob } from '@/lib/dob'
 
 type TenantWithRoom = Tenant & { room: Pick<Room, 'name' | 'floor'> | null }
 
@@ -32,7 +33,7 @@ function buildRows(list: TenantWithRoom[], withEndDate: boolean, payerSet: Set<s
     'STT': i + 1,
     'Họ và tên': t.full_name,
     'Giới tính': t.gender ?? '',
-    'Ngày tháng năm sinh': fmtDate(t.date_of_birth),
+    'Ngày tháng năm sinh': formatDob(t.date_of_birth),
     'Số CCCD': t.cccd,
     'Số điện thoại': t.phone,
     'Hộ khẩu thường trú': t.hometown ?? '',

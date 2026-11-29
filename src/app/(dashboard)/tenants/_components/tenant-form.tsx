@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { Tenant, Room } from '@/types/database'
 import { z } from 'zod'
 import { RotateCcw, X } from 'lucide-react'
+import { parseDob, formatDob } from '@/lib/dob'
 
 const schema = z.object({
   full_name: z.string().min(1, 'Họ tên không được để trống'),
@@ -54,7 +55,7 @@ export function TenantForm({ tenant, rooms }: Props) {
     end_date: tenant?.end_date ?? '',
     deposit: tenant?.deposit ? formatVND(tenant.deposit.toString()) : '',
     gender: tenant?.gender ?? '',
-    date_of_birth: tenant?.date_of_birth ?? '',
+    date_of_birth: formatDob(tenant?.date_of_birth),
     hometown: tenant?.hometown ?? '',
     workplace: tenant?.workplace ?? '',
     temp_residence: tenant?.temp_residence ?? null as boolean | null,
@@ -93,7 +94,7 @@ export function TenantForm({ tenant, rooms }: Props) {
       end_date: '',
       deposit: t.deposit ? formatVND(t.deposit.toString()) : '',
       gender: t.gender ?? '',
-      date_of_birth: t.date_of_birth ?? '',
+      date_of_birth: formatDob(t.date_of_birth),
       hometown: t.hometown ?? '',
       workplace: t.workplace ?? '',
       temp_residence: t.temp_residence ?? null,
@@ -129,12 +130,18 @@ export function TenantForm({ tenant, rooms }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
+    const dob = parseDob(form.date_of_birth)
+    if (dob === undefined) {
+      toast.error('Ngày sinh không hợp lệ — nhập dd/mm/yyyy, mm/yyyy hoặc chỉ năm (vd: 1990)')
+      return
+    }
+
     const result = schema.safeParse({
       ...form,
       room_id: form.room_id || null,
       end_date: form.end_date || null,
       gender: form.gender || null,
-      date_of_birth: form.date_of_birth || null,
+      date_of_birth: dob,
       hometown: form.hometown || null,
       workplace: form.workplace || null,
       ethnicity: form.ethnicity || null,
@@ -349,9 +356,14 @@ export function TenantForm({ tenant, rooms }: Props) {
           <Label htmlFor="date_of_birth">Ngày sinh</Label>
           <Input
             id="date_of_birth"
-            type="date"
+            inputMode="numeric"
+            placeholder="dd/mm/yyyy hoặc chỉ năm"
             value={form.date_of_birth}
             onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+            onBlur={(e) => {
+              const v = parseDob(e.target.value)
+              if (v) setForm((f) => ({ ...f, date_of_birth: formatDob(v) }))
+            }}
           />
         </div>
       </div>
