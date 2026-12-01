@@ -55,6 +55,7 @@
 - Thông tin đầy đủ (bộ công an yêu cầu):
   - Họ tên, SĐT, CCCD
   - Giới tính, Ngày sinh (nhập tay: `dd/mm/yyyy`, `mm/yyyy` hoặc chỉ năm — `parseDob`/`formatDob` trong `lib/dob.ts`)
+    - Mobile: `inputMode="decimal"` (bàn phím `numeric` của iOS không có "/") — dấu `.`/`,` tự đổi thành "/"; gõ số liền cũng được (4 số = năm, 6 = mmyyyy, 8 = ddmmyyyy), format lại khi blur
   - Hộ khẩu thường trú, Nơi làm việc, Công việc
   - Dân tộc, Tôn giáo
   - Đăng ký tạm trú (Có/Không)

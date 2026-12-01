@@ -15,7 +15,8 @@ function validDay(y: number, m: number, d: number): boolean {
  * Parse chuỗi người dùng nhập → giá trị lưu DB.
  * - ''           → null (bỏ trống)
  * - không hợp lệ → undefined
- * Chấp nhận: 1990 · 3/1990 · 15/3/1990 (dấu / - . hoặc khoảng trắng), và ISO 1990-03-15
+ * Chấp nhận: 1990 · 3/1990 · 15/3/1990 (dấu / - . , hoặc khoảng trắng), số liền 031990 · 15031990,
+ * và ISO 1990-03-15
  */
 export function parseDob(input: string): string | null | undefined {
   const s = input.trim()
@@ -25,10 +26,18 @@ export function parseDob(input: string): string | null | undefined {
   const m = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/)
   if (m) return build(+m[1], +m[2], m[3] ? +m[3] : undefined)
 
-  const parts = s.split(/[\/\-.\s]+/).filter(Boolean)
+  const parts = s.split(/[\/\-.,\s]+/).filter(Boolean)
   if (!parts.every((p) => /^\d+$/.test(p))) return undefined
 
-  if (parts.length === 1 && parts[0].length === 4) return build(+parts[0])
+  // Chỉ gõ số liền (bàn phím số trên điện thoại không có "/"): độ dài quyết định định dạng
+  // 4 số → yyyy · 6 số → mmyyyy · 8 số → ddmmyyyy
+  if (parts.length === 1) {
+    const p = parts[0]
+    if (p.length === 4) return build(+p)
+    if (p.length === 6) return build(+p.slice(2), +p.slice(0, 2))
+    if (p.length === 8) return build(+p.slice(4), +p.slice(2, 4), +p.slice(0, 2))
+    return undefined
+  }
   if (parts.length === 2) return build(+parts[1], +parts[0])
   if (parts.length === 3) return build(+parts[2], +parts[1], +parts[0])
   return undefined

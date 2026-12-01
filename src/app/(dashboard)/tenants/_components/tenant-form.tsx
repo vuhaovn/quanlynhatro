@@ -132,7 +132,7 @@ export function TenantForm({ tenant, rooms }: Props) {
 
     const dob = parseDob(form.date_of_birth)
     if (dob === undefined) {
-      toast.error('Ngày sinh không hợp lệ — nhập dd/mm/yyyy, mm/yyyy hoặc chỉ năm (vd: 1990)')
+      toast.error('Ngày sinh không hợp lệ — nhập dd/mm/yyyy, mm/yyyy, số liền (15031990) hoặc chỉ năm (vd: 1990)')
       return
     }
 
@@ -356,10 +356,14 @@ export function TenantForm({ tenant, rooms }: Props) {
           <Label htmlFor="date_of_birth">Ngày sinh</Label>
           <Input
             id="date_of_birth"
-            inputMode="numeric"
-            placeholder="dd/mm/yyyy hoặc chỉ năm"
+            // "decimal" có phím dấu chấm/phẩy (bàn phím "numeric" của iOS không có "/") —
+            // dấu . , tự đổi thành "/"; gõ số liền (15031990) cũng được, tự format khi rời ô
+            inputMode="decimal"
+            placeholder="dd/mm/yyyy, 15031990 hoặc chỉ năm"
             value={form.date_of_birth}
-            onChange={(e) => setForm({ ...form, date_of_birth: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, date_of_birth: e.target.value.replace(/[.,]/g, '/') })
+            }
             onBlur={(e) => {
               const v = parseDob(e.target.value)
               if (v) setForm((f) => ({ ...f, date_of_birth: formatDob(v) }))
