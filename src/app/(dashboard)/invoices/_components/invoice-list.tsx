@@ -265,12 +265,23 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
                           {/* Room label → links to detail */}
                           <Link
                             href={`/invoices/${inv.id}`}
-                            className="flex-1 min-w-0 py-2.5 text-sm font-medium truncate"
+                            className="flex-1 min-w-0 py-2 sm:py-2.5 text-sm font-medium"
                           >
-                            {roomLabel(inv.room)}
+                            {/* Mobile: 2 dòng (Khu nhỏ ở trên, phòng ở dưới) để không bị cắt chữ */}
+                            <span className="sm:hidden flex flex-col leading-tight">
+                              {inv.room?.floor ? (
+                                <span className="text-[11px] text-muted-foreground font-normal">
+                                  Khu {inv.room.floor}
+                                </span>
+                              ) : null}
+                              <span className="whitespace-nowrap">
+                                {inv.room ? `P. ${inv.room.name}` : '—'}
+                              </span>
+                            </span>
+                            <span className="hidden sm:block truncate">{roomLabel(inv.room)}</span>
                           </Link>
 
-                          <div className="flex items-center gap-2 shrink-0 ml-3">
+                          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-2 sm:ml-3">
                             <span className="text-sm font-semibold tabular-nums">
                               {fmt(inv.total_amount)}đ
                             </span>
@@ -285,7 +296,7 @@ export function InvoiceList({ invoices: initial }: { invoices: InvoiceWithRoom[]
                               </button>
                             ) : (
                               <>
-                                <span className="text-xs text-orange-600 font-medium">Chưa thu</span>
+                                <span className="hidden sm:inline text-xs text-orange-600 font-medium">Chưa thu</span>
                                 <button
                                   onClick={() => togglePaid(inv.id, false)}
                                   disabled={isLoading}
