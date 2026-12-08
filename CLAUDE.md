@@ -81,6 +81,7 @@
   - Chọn tháng/năm → tự query phòng đã có hóa đơn → đánh dấu "Đã tạo" + disable
   - **Auto-fill từ tháng trước**: khi chọn tháng/năm → query hóa đơn tháng trước → tự điền `electric_start` / `water_start` từ `electric_end` / `water_end`; `internet_fee` theo thứ tự ưu tiên: `room.internet_fee > 0` → carry-over tháng trước → settings; `electric_end` / `water_end` reset về trống để nhập mới
   - Footer bảng hiện tổng **điện** (amber), tổng **nước** (blue), tổng **tiền** (green) — tính real-time theo các phòng được chọn
+  - **Chặn hóa đơn âm** (`rowIssues()` trong `invoice-form.tsx`): DB tính `(cuối − đầu) × giá` không chặn số âm, ô "cuối" trống lưu thành 0 → ra âm. Phòng được chọn có lỗi (cuối < đầu, có đầu mà trống cuối, ô bất kỳ < 0) → banner đỏ liệt kê phòng + lỗi, dòng tô đỏ, kWh/m³ âm hiện đỏ; submit bị chặn đến khi sửa hoặc bỏ chọn
   - Submit → batch insert, báo kết quả (X tạo / Y lỗi)
 - **Danh sách** (`/invoices`): group theo tháng/năm, tháng mới nhất mở sẵn, các tháng cũ collapsed
   - Filter tabs: Tất cả / Chưa thu / Đã thu

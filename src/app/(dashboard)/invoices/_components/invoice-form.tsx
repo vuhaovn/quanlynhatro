@@ -90,6 +90,32 @@ function removeDraftFromStorage(month: number, year: number) {
 function n(v: string | number) { return Number(v) || 0 }
 function fmt(v: number) { return v.toLocaleString('vi-VN') }
 
+function rowLabel(row: InvoiceRow) {
+  return row.zone ? `Khu ${row.zone} · ${row.room_name}` : row.room_name
+}
+
+/**
+ * Lỗi khiến hóa đơn bị âm khi lưu (DB tính electric_total/water_total = (cuối - đầu) × giá,
+ * không chặn số âm). Ô "cuối" để trống được lưu thành 0 → cũng ra âm nếu "đầu" > 0.
+ */
+function rowIssues(row: InvoiceRow): string[] {
+  const issues: string[] = []
+  const meter = (label: string, start: string, end: string) => {
+    if (start !== '' && n(start) > 0 && end === '') issues.push(`Chưa nhập ${label} cuối`)
+    else if (end !== '' && n(end) < n(start)) issues.push(`${label} cuối < đầu`)
+  }
+  meter('Điện', row.electric_start, row.electric_end)
+  meter('Nước', row.water_start, row.water_end)
+  const negatives: [string, number][] = [
+    ['Tiền phòng', row.room_price],
+    ['Điện đầu', n(row.electric_start)], ['Điện cuối', n(row.electric_end)], ['Giá điện', n(row.electric_price)],
+    ['Nước đầu', n(row.water_start)], ['Nước cuối', n(row.water_end)], ['Giá nước', n(row.water_price)],
+    ['Rác', row.garbage_fee], ['Mạng', row.internet_fee],
+  ]
+  for (const [label, v] of negatives) if (v < 0) issues.push(`${label} âm`)
+  return issues
+}
+
 function rowTotal(row: InvoiceRow) {
   const elec = Math.round(Math.max(0, n(row.electric_end) - n(row.electric_start)) * n(row.electric_price))
   const water = Math.round(Math.max(0, n(row.water_end) - n(row.water_start)) * n(row.water_price))
@@ -217,8 +243,19 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
   const grandElec = includedRows.reduce((sum, r) => sum + Math.round(Math.max(0, n(r.electric_end) - n(r.electric_start)) * n(r.electric_price)), 0)
   const grandWater = includedRows.reduce((sum, r) => sum + Math.round(Math.max(0, n(r.water_end) - n(r.water_start)) * n(r.water_price)), 0)
 
+  const invalidRows = includedRows
+    .map((r) => ({ row: r, issues: rowIssues(r) }))
+    .filter((x) => x.issues.length > 0)
+
   async function handleSubmit() {
     if (!includedRows.length) { toast.error('Không có phòng nào được chọn'); return }
+    if (invalidRows.length) {
+      toast.error(
+        `${invalidRows.length} hóa đơn bị âm / sai số: ${invalidRows.map((x) => rowLabel(x.row)).join(', ')}. Sửa lại hoặc bỏ chọn phòng đó.`,
+        { duration: 8000 }
+      )
+      return
+    }
     setLoading(true)
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -308,6 +345,22 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
         </div>
       </div>
 
+      {/* Cảnh báo hóa đơn âm / sai số */}
+      {invalidRows.length > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="font-semibold">
+            ⚠ {invalidRows.length} hóa đơn bị âm / sai số — sửa lại hoặc bỏ chọn trước khi tạo:
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {invalidRows.map(({ row, issues }) => (
+              <li key={row.room_id}>
+                <strong>{rowLabel(row)}</strong>: {issues.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Table */}
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="border-separate border-spacing-0" style={{ minWidth: 1330 }}>
@@ -355,15 +408,19 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
               const elecTotal = Math.round(Math.max(0, n(row.electric_end) - n(row.electric_start)) * n(row.electric_price))
               const waterTotal = Math.round(Math.max(0, n(row.water_end) - n(row.water_start)) * n(row.water_price))
               const total = rowTotal(row)
+              const issues = disabled ? [] : rowIssues(row)
+              const hasIssue = issues.length > 0
+              const elecBad = !disabled && row.electric_end !== '' && n(row.electric_end) < n(row.electric_start)
+              const waterBad = !disabled && row.water_end !== '' && n(row.water_end) < n(row.water_start)
 
               return (
                 <tr
                   key={row.room_id}
-                  className={`transition-colors ${disabled ? 'opacity-40' : 'hover:bg-muted/20'}`}
+                  className={`transition-colors ${disabled ? 'opacity-40' : hasIssue ? 'bg-red-50' : 'hover:bg-muted/20'}`}
                 >
                   {/* Sticky: checkbox + room info */}
                   <td
-                    className={`${TD} sticky left-0 z-10 bg-card px-2 py-1 shadow-[1px_0_0_0_hsl(var(--border))]`}
+                    className={`${TD} sticky left-0 z-10 ${hasIssue ? 'bg-red-50' : 'bg-card'} px-2 py-1 shadow-[1px_0_0_0_hsl(var(--border))]`}
                     style={{ width: 168 }}
                   >
                     <div className="flex items-center gap-2">
@@ -386,6 +443,9 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground truncate">{row.tenant_name}</p>
+                        {hasIssue && (
+                          <p className="text-[10px] font-medium text-red-600 leading-tight">⚠ {issues.join(', ')}</p>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -413,7 +473,9 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
 
                   {/* kWh tiêu thụ */}
                   <td className="border-b border-r border-border text-center px-1 text-xs font-medium text-amber-700">
-                    {n(row.electric_end) > 0 && n(row.electric_start) >= 0 && n(row.electric_end) > n(row.electric_start)
+                    {elecBad
+                      ? <span className="font-bold text-red-600">{fmt(n(row.electric_end) - n(row.electric_start))}</span>
+                      : n(row.electric_end) > 0 && n(row.electric_start) >= 0 && n(row.electric_end) > n(row.electric_start)
                       ? fmt(n(row.electric_end) - n(row.electric_start))
                       : '—'}
                   </td>
@@ -446,7 +508,9 @@ export function InvoiceForm({ rooms: allRooms, settings }: Props) {
 
                   {/* m³ tiêu thụ */}
                   <td className="border-b border-r border-border text-center px-1 text-xs font-medium text-blue-700">
-                    {n(row.water_end) > 0 && n(row.water_start) >= 0 && n(row.water_end) > n(row.water_start)
+                    {waterBad
+                      ? <span className="font-bold text-red-600">{fmt(n(row.water_end) - n(row.water_start))}</span>
+                      : n(row.water_end) > 0 && n(row.water_start) >= 0 && n(row.water_end) > n(row.water_start)
                       ? fmt(n(row.water_end) - n(row.water_start))
                       : '—'}
                   </td>
