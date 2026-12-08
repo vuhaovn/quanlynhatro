@@ -84,6 +84,7 @@
   - Submit → batch insert, báo kết quả (X tạo / Y lỗi)
 - **Danh sách** (`/invoices`): group theo tháng/năm, tháng mới nhất mở sẵn, các tháng cũ collapsed
   - Filter tabs: Tất cả / Chưa thu / Đã thu
+  - Mobile: nhãn phòng hiện 2 dòng ("Khu 74" nhỏ ở trên, "P. 101" ở dưới) để không bị cắt thành "Khu..."; ẩn chữ "Chưa thu" (nút "✓ Đã thu" đã đủ thể hiện). Desktop giữ 1 dòng `Khu 74 · 101`
   - Mỗi group header hiện: số phòng, badge "X chưa thu", tổng tiền tháng
 - **In hóa đơn** — một print page duy nhất `/invoices/print`, 2 hóa đơn/tờ A4
   - `?month=X&year=Y` → in tất cả hóa đơn tháng đó
