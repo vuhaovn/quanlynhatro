@@ -14,9 +14,10 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
   const { id } = await params
   const supabase = await createClient()
 
-  const [roomRes, tenantRes] = await Promise.all([
+  const [roomRes, tenantRes, unpaidRes] = await Promise.all([
     supabase.from('rooms').select('*').eq('id', id).single(),
     supabase.from('tenants').select('*').eq('room_id', id).eq('is_active', true).order('start_date'),
+    supabase.from('invoices').select('tenant_id').eq('room_id', id).eq('is_paid', false),
   ])
 
   if (!roomRes.data) notFound()
@@ -25,6 +26,10 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
   const occupants = (tenantRes.data ?? []) as Tenant[]
   const payer = pickPayer(room.payer_tenant_id, occupants)
   const explicitPayer = !!room.payer_tenant_id && occupants.some((t) => t.id === room.payer_tenant_id)
+  // Hóa đơn chưa thu còn đứng tên người khác (tạo trước khi đổi payer / người cũ đã rời)
+  const staleInvoiceCount = payer
+    ? ((unpaidRes.data ?? []) as { tenant_id: string }[]).filter((i) => i.tenant_id !== payer.id).length
+    : 0
 
   return (
     <div className="space-y-4">
@@ -57,6 +62,7 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
               occupants={occupants}
               payerId={payer?.id ?? null}
               explicit={explicitPayer}
+              staleInvoiceCount={staleInvoiceCount}
             />
           </CardContent>
         </Card>

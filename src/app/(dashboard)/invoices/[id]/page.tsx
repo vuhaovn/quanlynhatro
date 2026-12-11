@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { Invoice, Room, Tenant, Settings } from '@/types/database'
 import { InvoiceActions } from './invoice-actions'
 import { buildVietQrUrl } from '../_utils'
+import { pickPayer } from '@/lib/payer'
+import { ReassignPayer } from './reassign-payer'
 
 function fmt(n: number) { return n.toLocaleString('vi-VN') }
 
@@ -17,15 +19,19 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   if (!invoiceRes.data) notFound()
   const invoice = invoiceRes.data as Invoice
 
-  const [roomRes, tenantRes, settingsRes] = await Promise.all([
+  const [roomRes, tenantRes, settingsRes, occupantsRes] = await Promise.all([
     supabase.from('rooms').select('*').eq('id', invoice.room_id).single(),
     supabase.from('tenants').select('*').eq('id', invoice.tenant_id).single(),
     supabase.from('settings').select('*').single(),
+    supabase.from('tenants').select('*').eq('room_id', invoice.room_id).eq('is_active', true),
   ])
 
   const room = roomRes.data as Room | null
   const tenant = tenantRes.data as Tenant | null
   const settings = settingsRes.data as Settings | null
+  // Người trả tiền hiện tại của phòng — nếu khác người trên hóa đơn thì gợi ý đổi
+  const currentPayer = pickPayer(room?.payer_tenant_id, (occupantsRes.data ?? []) as Tenant[])
+  const payerMismatch = currentPayer && currentPayer.id !== invoice.tenant_id ? currentPayer : null
 
   const electricUsage = invoice.electric_end - invoice.electric_start
   const waterUsage = invoice.water_end - invoice.water_start
@@ -74,6 +80,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               Xem hồ sơ
             </Link>
           </div>
+        )}
+
+        {payerMismatch && (
+          <ReassignPayer invoiceId={invoice.id} payerId={payerMismatch.id} payerName={payerMismatch.full_name} />
         )}
 
         {/* Breakdown card */}

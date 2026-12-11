@@ -7,18 +7,30 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { ChevronRight, Wallet } from 'lucide-react'
 import { Tenant } from '@/types/database'
-import { setRoomPayer } from '@/lib/payer'
+import { setRoomPayer, syncUnpaidInvoices } from '@/lib/payer'
 
 interface Props {
   roomId: string
   occupants: Tenant[]
   payerId: string | null   // đã resolve bằng pickPayer
   explicit: boolean        // true nếu rooms.payer_tenant_id trỏ đúng người đang ở
+  staleInvoiceCount: number // số hóa đơn chưa thu đang đứng tên người khác payer
 }
 
-export function RoomOccupants({ roomId, occupants, payerId, explicit }: Props) {
+export function RoomOccupants({ roomId, occupants, payerId, explicit, staleInvoiceCount }: Props) {
   const router = useRouter()
   const [saving, setSaving] = useState<string | null>(null)
+  const payerName = occupants.find((t) => t.id === payerId)?.full_name ?? ''
+
+  async function syncInvoices() {
+    if (!payerId) return
+    setSaving('sync')
+    const error = await syncUnpaidInvoices(createClient(), roomId, payerId)
+    setSaving(null)
+    if (error) { toast.error('Lỗi: ' + error); return }
+    toast.success(`Đã chuyển ${staleInvoiceCount} hóa đơn chưa thu sang ${payerName}`)
+    router.refresh()
+  }
 
   async function choosePayer(tenantId: string) {
     if (tenantId === payerId && explicit) return
@@ -70,6 +82,21 @@ export function RoomOccupants({ roomId, occupants, payerId, explicit }: Props) {
         <p className="text-xs text-muted-foreground pt-1">
           Chưa chọn người trả tiền — đang tự lấy người vào ở sớm nhất.
         </p>
+      )}
+      {staleInvoiceCount > 0 && payerId && (
+        <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 space-y-1.5">
+          <p className="text-xs text-amber-800">
+            Có <b>{staleInvoiceCount}</b> hóa đơn chưa thu đang đứng tên người khác, không phải <b>{payerName}</b>.
+          </p>
+          <button
+            type="button"
+            onClick={syncInvoices}
+            disabled={saving !== null}
+            className="w-full text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md px-2 py-1.5 disabled:opacity-50"
+          >
+            {saving === 'sync' ? 'Đang cập nhật...' : `Chuyển hóa đơn sang ${payerName}`}
+          </button>
+        </div>
       )}
     </div>
   )

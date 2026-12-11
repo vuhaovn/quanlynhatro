@@ -48,6 +48,7 @@
   - Chọn ở: `/rooms/[id]` (nút "Chọn trả tiền" trong `RoomOccupants`) hoặc checkbox trong tenant form
   - Tạo hóa đơn: `invoices.tenant_id` = payer — hóa đơn chỉ hiện 1 người đại diện, muốn đổi thì chọn lại ở `/rooms/[id]`
   - Đổi payer luôn qua `setRoomPayer()` (`lib/payer.ts`): update `rooms.payer_tenant_id` **và** chuyển `tenant_id` của các hóa đơn **chưa thu** của phòng sang người mới (hóa đơn lưu cứng tenant_id lúc tạo → không chuyển thì in/chi tiết vẫn hiện người cũ). Hóa đơn đã thu giữ nguyên
+  - Hóa đơn lệch payer (tạo trước khi đổi, người cũ đã rời, phòng 1 người không có nút chọn): `/rooms/[id]` hiện banner "Chuyển hóa đơn sang X" (`syncUnpaidInvoices()`, chỉ hóa đơn chưa thu); `/invoices/[id]` hiện banner `ReassignPayer` đổi riêng hóa đơn đó (kể cả đã thu)
   - Kết thúc hợp đồng / chuyển phòng → clear payer_tenant_id nếu trỏ vào người đó
   - Danh sách người thuê: badge "Trả tiền" (chỉ phòng ≥ 2 người); Excel có cột "Người đại diện"
 

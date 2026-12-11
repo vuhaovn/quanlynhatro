@@ -24,11 +24,16 @@ export function pickPayer<T extends Occupant>(payerTenantId: string | null | und
 export async function setRoomPayer(supabase: SupabaseClient, roomId: string, tenantId: string): Promise<string | null> {
   const { error } = await supabase.from('rooms').update({ payer_tenant_id: tenantId }).eq('id', roomId)
   if (error) return error.message
-  const { error: invErr } = await supabase
+  return syncUnpaidInvoices(supabase, roomId, tenantId)
+}
+
+/** Chuyển các hóa đơn CHƯA THU của phòng sang người trả tiền tenantId. */
+export async function syncUnpaidInvoices(supabase: SupabaseClient, roomId: string, tenantId: string): Promise<string | null> {
+  const { error } = await supabase
     .from('invoices')
     .update({ tenant_id: tenantId })
     .eq('room_id', roomId)
     .eq('is_paid', false)
     .neq('tenant_id', tenantId)
-  return invErr ? invErr.message : null
+  return error ? error.message : null
 }
