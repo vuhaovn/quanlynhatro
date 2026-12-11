@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { ChevronRight, Wallet } from 'lucide-react'
 import { Tenant } from '@/types/database'
+import { setRoomPayer } from '@/lib/payer'
 
 interface Props {
   roomId: string
@@ -23,9 +24,9 @@ export function RoomOccupants({ roomId, occupants, payerId, explicit }: Props) {
     if (tenantId === payerId && explicit) return
     setSaving(tenantId)
     const supabase = createClient()
-    const { error } = await supabase.from('rooms').update({ payer_tenant_id: tenantId }).eq('id', roomId)
+    const error = await setRoomPayer(supabase, roomId, tenantId)
     setSaving(null)
-    if (error) { toast.error('Lỗi: ' + error.message); return }
+    if (error) { toast.error('Lỗi: ' + error); return }
     toast.success('Đã đổi người trả tiền')
     router.refresh()
   }

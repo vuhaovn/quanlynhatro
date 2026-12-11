@@ -13,6 +13,7 @@ import { Tenant, Room } from '@/types/database'
 import { z } from 'zod'
 import { RotateCcw, X } from 'lucide-react'
 import { parseDob, formatDob } from '@/lib/dob'
+import { setRoomPayer } from '@/lib/payer'
 
 const schema = z.object({
   full_name: z.string().min(1, 'Họ tên không được để trống'),
@@ -234,8 +235,8 @@ export function TenantForm({ tenant, rooms }: Props) {
     }
     if (newRoomId) {
       if (isPayer) {
-        const { error } = await supabase.from('rooms').update({ payer_tenant_id: savedId }).eq('id', newRoomId)
-        if (error) toast.error('Lỗi lưu người trả tiền: ' + error.message)
+        const error = await setRoomPayer(supabase, newRoomId, savedId)
+        if (error) toast.error('Lỗi lưu người trả tiền: ' + error)
       } else if (wasPayer && oldRoomId === newRoomId) {
         await supabase.from('rooms').update({ payer_tenant_id: null }).eq('id', newRoomId).eq('payer_tenant_id', savedId)
       }
